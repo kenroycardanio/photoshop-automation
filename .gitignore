@@ -16,3 +16,8 @@ nft_members*.csv
 !sample_NFT_members.csv
 members.csv
 
+# NFT print PDFs and converter output (tests build dummy PDFs in temp)
+*.pdf
+test/dummy_nft_cards.pdf
+test/dummy_nft_cards.csv
+
