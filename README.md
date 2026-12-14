@@ -149,3 +149,50 @@ Same script as `back_fill_NFT.jsx` (UTF-8 / Windows-1252 auto-detect, skip-and-r
 Use this when the PSD has `dataK`…`dataT` layers: **File → Scripts → Browse…** → `Data20.jsx`. Keep using `back_fill_NFT.jsx` for the 10-data template (DataA–DataJ only). Dummy sample: `sample_NFT_data20.csv`.
 
 CSV encoding, Data20 field list, and Rows list/range parsing checks (dummy data, no Photoshop): `node test/run_tests.js`
+
+NFT PDF extract (dummy PDF, fake names only; needs `pdfplumber`, `openpyxl`, `reportlab`): `python test/test_nft_pdf_to_excel.py`
+
+---
+
+## NFT PDF → Excel / CSV — `nft_pdf_to_excel.py`
+
+The print PDF is **one card per page** (24 pages = 24 cards). This script turns it into `.xlsx` + `.csv` for `back_fill_NFT.jsx` / `Data20.jsx`.
+
+Page text looks like:
+
+```
+NEW FAMILY TRADERS
+8091 6263 8112 6118
+MEMBER SINCE VALID UNTIL
+11/11/2026 Nov 11, 2027 (Thu)
+DELA CRUZ, JUAN M.
+PRINTED: … Page 1
+```
+
+The **PRINTED** line is ignored (operator name is never written out). There is no `#` or QR on the page: `#` = page/card index starting at 1; **QR Card Number** = `00` + the 16 card digits, no spaces.
+
+**Install:** `pip install -r requirements.txt`  (`pdfplumber`, `openpyxl`)
+
+**Run:**
+
+1. `python nft_pdf_to_excel.py "C:\path\to\cards.pdf"`
+2. Or drag the PDF onto `nft_pdf_to_excel.py` on Windows (window stays open until Enter).
+3. Optional basename: `python nft_pdf_to_excel.py cards.pdf -o nft_cards`
+
+**Output:** `cards.xlsx` and `cards.csv` next to the PDF (or the `-o` name). CSV is **UTF-8 with BOM**. Card / QR / `#` stay **text** so Excel keeps leading zeros and `0092 7268 0101 4256` spacing.
+
+The run prints how many rows it found. Pages that don’t match are listed by **page number**. Rows that look broken (wrong digit counts, missing name or dates, QR not matching the card) are listed by **`#`** — it does not crash.
+
+| CSV / Excel column | Layer (`id1`) | Notes |
+|--------------------|---------------|--------|
+| `#` | *(ignored)* | page/card index 1, 2, 3… |
+| **Card Number** | `cardnumber` | `0092 7268 0101 4256` (16 digits, spaces, leading zeros) |
+| **QR Card Number** | `qrcardnumber` | `000092726801014256` (18 digits; last 16 = card) |
+| **NAME** | `name` | as printed (`DELA CRUZ,JUAN E.` keeps the missing space) |
+| **MEMBER SINCE** | `membersince` | `11/11/2026` (M/D/YYYY) |
+| **Valid Until** | `validuntil` | `Nov 11, 2027 (Thu)` (may wrap in the PDF) |
+| **BRANCH** | *(none)* | first line (store/branch). Extra column — scripts skip it |
+
+**PictureA / PictureB / DataA…** are not in the PDF. Add those columns in Excel/Sheets if you need photos and QR PNGs, then run **File → Scripts → Browse…** → `back_fill_NFT.jsx` (DataA–DataJ) or `Data20.jsx` (DataA–DataT). Headers match by name, so leftover PDF columns are fine.
+
+Dummy PDF builder (fake names, for tests; `pip install reportlab`): `python test/generate_dummy_nft_pdf.py`. Do not commit real member PDFs.

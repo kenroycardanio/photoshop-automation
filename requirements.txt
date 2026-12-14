@@ -1,0 +1,3 @@
+pdfplumber
+openpyxl
+# dummy PDF tests also need: pip install reportlab
